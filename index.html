@@ -72,6 +72,7 @@
   .md-content blockquote { margin:12px 0; padding:12px 16px; border-left:3px solid var(--accent); background:var(--surface2); border-radius:0 6px 6px 0; color:var(--text2); }
   .md-content code { background:var(--surface2); padding:2px 6px; border-radius:4px; font-size:.9em; font-family:"JetBrains Mono","Fira Code",monospace; }
   .md-content pre { background:var(--surface2); padding:16px; border-radius:8px; overflow-x:auto; margin:12px 0; }
+  .md-content pre code { background:transparent; padding:0; }
   .md-content details { margin:12px 0; background:var(--surface2); border-radius:8px; overflow:hidden; }
   .md-content summary { padding:12px 16px; cursor:pointer; font-weight:500; color:var(--accent); user-select:none; }
   .md-content summary:hover { background:rgba(124,111,91,0.05); }
@@ -111,7 +112,7 @@
 
 <div class="main" id="mainContent">
   <div class="empty-state" id="emptyState">
-    <div class="icon">📚</div>
+    <div class="icon">&#128218;</div>
     <p>选择左侧考点开始学习</p>
     <p style="font-size:12px;margin-top:8px;">知识点将在此处展示，支持 KaTeX 公式渲染</p>
   </div>
@@ -119,1022 +120,104 @@
 </div>
 
 <script>
-const subjects = [
-  { id:"sql", name:"SQL语句" },
-  { id:"normalization", name:"范式理论" },
-  { id:"erdiagram", name:"ER图" }
+// 定义文档结构 - 从 docs 目录读取 markdown 文件
+const docFiles = [
+  { id: "sql", name: "SQL语句", file: "docs/sql速成.md", freq: "★★★" },
+  { id: "normalization", name: "范式理论", file: "docs/范式理论速成.md", freq: "★★★" },
+  { id: "erdiagram", name: "ER图", file: "docs/ER图速成.md", freq: "★★★" }
 ];
 
-const topics = [
-  {"name":"聚集函数与分组查询","subject":"SQL语句","chapter":"SQL核心题型","file":"sql-1","freq":"★★★","status":"unlearn"},
-  {"name":"集合操作","subject":"SQL语句","chapter":"SQL核心题型","file":"sql-2","freq":"★★★","status":"unlearn"},
-  {"name":"CASE WHEN统计","subject":"SQL语句","chapter":"SQL核心题型","file":"sql-3","freq":"★★","status":"unlearn"},
-  {"name":"高级聚集RANK","subject":"SQL语句","chapter":"SQL核心题型","file":"sql-4","freq":"★★","status":"unlearn"},
-  {"name":"增删改操作","subject":"SQL语句","chapter":"SQL核心题型","file":"sql-5","freq":"★★★","status":"unlearn"},
-  {"name":"视图与WITH AS","subject":"SQL语句","chapter":"SQL核心题型","file":"sql-6","freq":"★★","status":"unlearn"},
-  {"name":"SQL易错点总结","subject":"SQL语句","chapter":"SQL核心题型","file":"sql-7","freq":"★","status":"unlearn"},
-  {"name":"公理系统","subject":"范式理论","chapter":"范式基础知识","file":"norm-1","freq":"★★★","status":"unlearn"},
-  {"name":"属性集闭包计算","subject":"范式理论","chapter":"范式基础知识","file":"norm-2","freq":"★★★","status":"unlearn"},
-  {"name":"超码与候选码判断","subject":"范式理论","chapter":"范式基础知识","file":"norm-3","freq":"★★★","status":"unlearn"},
-  {"name":"范式判断(BCNF/3NF)","subject":"范式理论","chapter":"范式判断与分解","file":"norm-4","freq":"★★★","status":"unlearn"},
-  {"name":"正则覆盖","subject":"范式理论","chapter":"范式判断与分解","file":"norm-5","freq":"★★","status":"unlearn"},
-  {"name":"3NF分解算法","subject":"范式理论","chapter":"范式判断与分解","file":"norm-6","freq":"★★★","status":"unlearn"},
-  {"name":"BCNF分解算法","subject":"范式理论","chapter":"范式判断与分解","file":"norm-7","freq":"★★★","status":"unlearn"},
-  {"name":"无损分解与保持依赖","subject":"范式理论","chapter":"范式判断与分解","file":"norm-8","freq":"★★","status":"unlearn"},
-  {"name":"ER图基本概念","subject":"ER图","chapter":"ER图绘制","file":"er-1","freq":"★★★","status":"unlearn"},
-  {"name":"ER图绘制步骤","subject":"ER图","chapter":"ER图绘制","file":"er-2","freq":"★★★","status":"unlearn"},
-  {"name":"联系类型判断","subject":"ER图","chapter":"ER图绘制","file":"er-3","freq":"★★★","status":"unlearn"},
-  {"name":"1:1联系转换","subject":"ER图","chapter":"ER图转关系模式","file":"er-4","freq":"★★","status":"unlearn"},
-  {"name":"1:n联系转换","subject":"ER图","chapter":"ER图转关系模式","file":"er-5","freq":"★★","status":"unlearn"},
-  {"name":"m:n联系转换","subject":"ER图","chapter":"ER图转关系模式","file":"er-6","freq":"★★★","status":"unlearn"},
-  {"name":"ER图易错点","subject":"ER图","chapter":"ER图转关系模式","file":"er-7","freq":"★","status":"unlearn"}
-];
-
-const contents = {
-"sql-1": `## 聚集函数与分组查询（最高频）
-
-> 这是SQL考试中最常见的题型，必须熟练掌握。
-
-### 1. 核心聚集函数
-
-| 函数 | 功能 | 示例 |
-|------|------|------|
-| \`COUNT(*)\` | 统计元组数 | \`SELECT COUNT(*) FROM takes\` |
-| \`COUNT(属性)\` | 统计非空值数 | \`SELECT COUNT(DISTINCT course_id) FROM takes\` |
-| \`SUM(属性)\` | 求和 | \`SELECT SUM(credits) FROM course\` |
-| \`AVG(属性)\` | 求平均 | \`SELECT AVG(salary) FROM instructor\` |
-| \`MAX(属性)\` | 求最大值 | \`SELECT MAX(GPA) FROM student_grades\` |
-| \`MIN(属性)\` | 求最小值 | \`SELECT MIN(GPA) FROM student_grades\` |
-
-**关键规则**：使用聚集函数时，\`SELECT\` 中非聚集属性必须出现在 \`GROUP BY\` 中。
-
-### 2. GROUP BY + HAVING
-
-\`\`\`sql
--- 查询选修某院课程超过3门的学生
-SELECT a.id, a.name, a.dept_name
-  FROM student a
-       JOIN takes b ON (a.id = b.id)
-       JOIN course c ON (b.course_id = c.course_id)
- GROUP BY a.id, a.name, a.dept_name, c.dept_name
-HAVING COUNT(DISTINCT b.course_id) > 3;
-\`\`\`
-
-**语法顺序**：\`WHERE → GROUP BY → HAVING → ORDER BY\`
-
-> **注意**：\`WHERE\` 在分组前过滤，\`HAVING\` 在分组后过滤。\`WHERE\` 中不能使用重命名的表达式。
-
-### 3. 嵌套子查询找最值
-
-**题型**：找 xx 属性出现次数的最值 / 找出现最多次的 xx
-
-\`\`\`sql
--- 找2010年秋季学期最多的选课人数
-SELECT MAX(cnt)
-  FROM (SELECT COUNT(*) cnt
-          FROM takes
-         WHERE year = 2010 AND semester = 'Fall'
-      GROUP BY (course_id, sec_id));
-\`\`\`
-
-**变型**：找拥有最多选课人数的课程段（使用 \`WITH AS\`）
-
-\`\`\`sql
-WITH tmp AS (
-    SELECT course_id, sec_id, COUNT(*) cnt
-      FROM takes
-     WHERE year = 2010 AND semester = 'Fall'
-  GROUP BY course_id, sec_id
-)
-SELECT course_id, sec_id
-  FROM tmp
- WHERE cnt = (SELECT MAX(cnt) FROM tmp);
-\`\`\`
-
-> **技巧**：涉及"最值"时，优先考虑 \`WITH AS\` + 子查询。
-`,
-
-"sql-2": `## 集合操作（高频）
-
-### 1. 差集实现（A - B）
-
-**题型**：找出在表A中出现但在表B中未出现的元组
-
-**方法一：LEFT JOIN**
-
-\`\`\`sql
--- 找出从未开设过的课程
-SELECT *
-  FROM course a LEFT JOIN section b ON (a.course_id = b.course_id)
- WHERE b.course_id IS NULL;
-\`\`\`
-
-**方法二：MINUS（差运算）**
-
-\`\`\`sql
-SELECT *
-  FROM course
- WHERE course_id IN (
-     SELECT course_id FROM course
-     MINUS
-     SELECT course_id FROM section
- );
-\`\`\`
-
-**方法三：NOT EXISTS**
-
-\`\`\`sql
-SELECT *
-  FROM course a
- WHERE NOT EXISTS (
-     SELECT 1
-       FROM section b
-      WHERE a.course_id = b.course_id
- );
-\`\`\`
-
-### 2. 全称量词（双重 NOT EXISTS）
-
-**题型**：涉及"全部"、"所有"
-
-**核心思想**：将"选修了全部课程"转化为"不存在没有选修过的课程"
-
-\`\`\`sql
--- 查询选修了全部课程的学生姓名
-SELECT name
-  FROM student a
- WHERE NOT EXISTS (
-     -- 不存在一门课程...
-     SELECT 1
-       FROM course b
-      WHERE NOT EXISTS (
-          -- ...该学生没有选修
-          SELECT 1
-            FROM takes c
-           WHERE a.id = c.id AND b.course_id = c.course_id
-      )
- );
-\`\`\`
-
-**套公式**：
-
-\`\`\`
-SELECT ... FROM A a
- WHERE NOT EXISTS (
-     SELECT 1 FROM B b
-      WHERE NOT EXISTS (
-          SELECT 1 FROM C c
-           WHERE a.码 = c.码 AND b.码 = c.码
-      )
- );
-\`\`\`
-`,
-
-"sql-3": `## CASE WHEN 统计（中频）
-
-**题型**：统计各属性各取值出现的次数
-
-### 1. 基本用法
-
-\`\`\`sql
--- 找出各课程段各评级（A、B、C）的总人数
-SELECT course_id,
-       sec_id,
-       SUM(CASE WHEN grade LIKE 'A%' THEN 1 ELSE 0 END) AS A,
-       SUM(CASE WHEN grade LIKE 'B%' THEN 1 ELSE 0 END) AS B,
-       SUM(CASE WHEN grade LIKE 'C%' THEN 1 ELSE 0 END) AS C
-  FROM takes
- GROUP BY course_id, sec_id;
-\`\`\`
-
-### 2. 核心要点
-
-1. **先分组**：使用 \`GROUP BY\` 确定统计粒度
-2. **再统计**：用 \`CASE WHEN\` + \`SUM\` 统计各取值出现次数
-3. **THEN 1 ELSE 0**：满足条件计1，否则计0
-4. **SUM求和**：得到满足条件的总次数
-
-### 3. 解题模板
-
-\`\`\`sql
-SELECT 分组属性,
-       SUM(CASE WHEN 条件1 THEN 1 ELSE 0 END) AS 别名1,
-       SUM(CASE WHEN 条件2 THEN 1 ELSE 0 END) AS 别名2
-  FROM 表名
- GROUP BY 分组属性;
-\`\`\`
-`,
-
-"sql-4": `## 高级聚集 RANK（中频）
-
-### 1. RANK() OVER (ORDER BY)
-
-\`\`\`sql
--- 按GPA降序排名
-SELECT id, GPA, RANK() OVER (ORDER BY GPA DESC) AS RANK
-  FROM student_grades
- ORDER BY RANK;
-\`\`\`
-
-- \`RANK()\`：排名有空档（如 1, 1, 3）
-- \`DENSE_RANK()\`：排名无空档（如 1, 1, 2）
-
-### 2. PARTITION BY 分区排名
-
-\`\`\`sql
--- 各院按GPA降序排名
-SELECT ID, dept_name, GPA,
-       RANK() OVER (PARTITION BY dept_name ORDER BY GPA DESC) AS rk
-  FROM student NATURAL JOIN student_grades;
-\`\`\`
-
-### 3. TOP N 查询
-
-\`\`\`sql
--- 查询各院排名前5的学生（必须嵌套子查询）
-SELECT *
-  FROM (SELECT ID, dept_name, GPA,
-               RANK() OVER (PARTITION BY dept_name ORDER BY GPA DESC) AS rk
-          FROM student NATURAL JOIN student_grades)
- WHERE rk <= 5;
-\`\`\`
-
-\`\`\`sql
--- 使用ROWNUM实现TOP 10
-SELECT *
-  FROM (SELECT id, GPA, RANK() OVER (ORDER BY GPA DESC)
-          FROM student_grades)
- WHERE ROWNUM <= 10;
-\`\`\`
-`,
-
-"sql-5": `## 增删改操作（必考）
-
-### 1. INSERT（插入）
-
-\`\`\`sql
--- 逐行插入
-INSERT INTO instructor(ID, name, dept_name, salary)
-VALUES ('10211', 'Smith', 'Biology', 66000);
-
--- 从查询结果插入
-INSERT INTO instructor(ID, name, dept_name, salary)
-SELECT ID, name, dept_name, 0
-  FROM professor;
-\`\`\`
-
-> **注意**：查询得到的数据个数、顺序、数据类型等，必须与插入的项保持一致。
-
-### 2. DELETE（删除）
-
-\`\`\`sql
--- 删除满足条件的元组
-DELETE FROM instructor
- WHERE dept_name = 'Finance';
-
--- 带子查询的删除
-DELETE FROM takes
- WHERE course_id IN (
-     SELECT course_id FROM course WHERE dept_name = 'Finance'
- );
-\`\`\`
-
-### 3. UPDATE（修改）
-
-\`\`\`sql
--- 基本更新
-UPDATE instructor
-   SET salary = salary * 1.05;
-
--- 带条件的更新
-UPDATE instructor
-   SET salary = salary * 1.03
- WHERE salary < 70000;
-\`\`\`
-
-### 4. UPDATE + CASE
-
-\`\`\`sql
--- 对未授课的教师，工资低于10万降1%，否则降2%
-UPDATE instructor a
-   SET salary = CASE
-                  WHEN salary < 100000 THEN salary * 0.99
-                  ELSE salary * 0.98
-                END
- WHERE NOT EXISTS (
-     SELECT 1 FROM teaches b WHERE a.id = b.id
- );
-\`\`\`
-
-> **注意**：\`CASE\` 出现在 \`SET\` 属性值的等号之后。
-`,
-
-"sql-6": `## 视图与WITH AS（中频）
-
-### 1. CREATE VIEW（视图）
-
-\`\`\`sql
-CREATE OR REPLACE VIEW s_gpa AS
-WITH ta AS (
-    SELECT id, SUM(credits * points) / SUM(credits) AS GPA
-      FROM takes NATURAL JOIN grade_points NATURAL JOIN course
-     GROUP BY id
-)
-SELECT a.id, a.name, a.dept_name, b.GPA
-  FROM student a LEFT JOIN ta b ON (a.id = b.id);
-\`\`\`
-
-> **语法顺序**：\`CREATE VIEW AS\` 在 \`WITH AS\` 之前。
-
-### 2. WITH AS 语法
-
-\`\`\`sql
--- 可以链式定义多个临时表
-WITH ta AS (...),
-     tb AS (...),
-     tc AS (...)
-SELECT ... FROM ta NATURAL JOIN tb NATURAL JOIN tc;
-\`\`\`
-
-### 3. WITH AS 解题技巧
-
-**何时使用**：
-- 需要多次引用同一个子查询结果
-- 查询逻辑复杂，需要分步实现
-- 涉及"最值"类问题
-
-**示例**：
-
-\`\`\`sql
--- 找出选课人数最多的课程段
-WITH enrollment AS (
-    SELECT course_id, sec_id, COUNT(*) AS cnt
-      FROM takes
-     WHERE year = 2010 AND semester = 'Fall'
-  GROUP BY course_id, sec_id
-)
-SELECT course_id, sec_id
-  FROM enrollment
- WHERE cnt = (SELECT MAX(cnt) FROM enrollment);
-\`\`\`
-`,
-
-"sql-7": `## SQL易错点总结
-
-### 1. GROUP BY 遗漏属性
-
-使用聚集函数时，\`SELECT\` 中的非聚集属性必须出现在 \`GROUP BY\` 中。
-
-\`\`\`sql
--- 错误：name不在GROUP BY中
-SELECT id, name, COUNT(*) FROM takes GROUP BY id;
-
--- 正确
-SELECT id, name, COUNT(*) FROM takes GROUP BY id, name;
-\`\`\`
-
-### 2. 外连忘记 ON 条件
-
-\`\`\`sql
--- 错误
-SELECT * FROM student a LEFT JOIN takes b;
-
--- 正确
-SELECT * FROM student a LEFT JOIN takes b ON (a.id = b.id);
-\`\`\`
-
-### 3. WHERE 中使用重命名
-
-\`\`\`sql
--- 错误：rate是重命名，不能在WHERE中
-SELECT course_id, (cnt2 - cnt1) / cnt2 AS rate FROM ... WHERE rate = 0.5;
-
--- 正确：放在外层查询
-SELECT * FROM (
-    SELECT course_id, (cnt2 - cnt1) / cnt2 AS rate FROM ...
-) WHERE rate = 0.5;
-\`\`\`
-
-### 4. 语法顺序错误
-
-正确顺序：\`WHERE → GROUP BY → HAVING → ORDER BY\`
-
-\`\`\`sql
--- 错误：HAVING在GROUP BY之前
-SELECT id FROM takes HAVING COUNT(*) > 3 GROUP BY id;
-
--- 正确
-SELECT id FROM takes GROUP BY id HAVING COUNT(*) > 3;
-\`\`\`
-
-### 5. 嵌套查询变量名冲突
-
-\`\`\`sql
--- 错误：内外层都用a
-SELECT * FROM student a
- WHERE EXISTS (SELECT * FROM takes a WHERE a.id = a.id);
-
--- 正确：使用不同别名
-SELECT * FROM student a
- WHERE EXISTS (SELECT * FROM takes b WHERE a.id = b.id);
-\`\`\`
-
-### 6. 自然连接歧义
-
-多次连接时，优先使用 \`JOIN ON\` 而非 \`NATURAL JOIN\`，避免同名属性歧义。
-`,
-
-"norm-1": `## 公理系统（必须熟练）
-
-### 1. Armstrong 公理（三条基本公理）
-
-设 $R$ 为关系模式，$F$ 为函数依赖集，$\\alpha, \\beta, \\gamma$ 为属性集。
-
-| 公理 | 内容 | 含义 |
-|------|------|------|
-| **自反律** | 若 $\\beta \\subseteq \\alpha$，则 $\\alpha \\rightarrow \\beta$ | 部分依赖整体 |
-| **增补律** | 若 $\\alpha \\rightarrow \\beta$，则 $\\alpha\\gamma \\rightarrow \\beta\\gamma$ | 两边同时加属性 |
-| **传递律** | 若 $\\alpha \\rightarrow \\beta$ 且 $\\beta \\rightarrow \\gamma$，则 $\\alpha \\rightarrow \\gamma$ | 传递推导 |
-
-### 2. 推导规则（三条常用推论）
-
-| 规则 | 内容 | 证明思路 |
-|------|------|----------|
-| **合并律** | 若 $\\alpha \\rightarrow \\beta$ 且 $\\alpha \\rightarrow \\gamma$，则 $\\alpha \\rightarrow \\beta\\gamma$ | 增补律 + 传递律 |
-| **分解律** | 若 $\\alpha \\rightarrow \\beta\\gamma$，则 $\\alpha \\rightarrow \\beta$ 且 $\\alpha \\rightarrow \\gamma$ | 自反律 + 传递律 |
-| **伪传递律** | 若 $\\alpha \\rightarrow \\beta$ 且 $\\beta\\gamma \\rightarrow \\delta$，则 $\\alpha\\gamma \\rightarrow \\delta$ | 增补律 + 传递律 |
-
-### 3. 记忆技巧
-
-- **自反律**：整体决定部分（$ABC \\rightarrow AB$）
-- **增补律**：两边同时"加东西"
-- **传递律**：A→B→C，则A→C
-- **合并律**：左边相同，右边合并
-- **分解律**：右边拆开
-- **伪传递律**：增补 + 传递的组合
-`,
-
-"norm-2": `## 属性集闭包计算
-
-### 1. 算法
-
-\`\`\`
-输入：属性集 X，函数依赖集 F
-输出：X 在 F 下的闭包 X+
-
-1. 初始化：result = X
-2. 重复：
-   对 F 中每个函数依赖 A → B：
-     如果 A ⊆ result 且 B ⊈ result：
-       result = result ∪ B
-3. 直到 result 不再变化
-4. 返回 result
-\`\`\`
-
-### 2. 示例
-
-**已知**：$R(A,B,C,D,E)$，$F = \\{AB \\rightarrow C, B \\rightarrow D, C \\rightarrow E, CE \\rightarrow B, AC \\rightarrow B\\}$
-
-**求** $(AB)^+$：
-
-| 步骤 | result | 触发的FD | 新增属性 |
-|------|--------|----------|----------|
-| 初始 | $\\{A, B\\}$ | — | — |
-| 1 | $\\{A, B, C\\}$ | $AB \\rightarrow C$ | $C$ |
-| 2 | $\\{A, B, C, D\\}$ | $B \\rightarrow D$ | $D$ |
-| 3 | $\\{A, B, C, D, E\\}$ | $C \\rightarrow E$ | $E$ |
-
-$(AB)^+ = \\{A, B, C, D, E\\} = R$，所以 $AB$ 是超码。
-
-### 3. 应用
-
-| 用途 | 方法 |
-|------|------|
-| 判断超码 | $X^+$ 是否包含 $R$ 的所有属性 |
-| 判断候选码 | 超码 + 真子集都不是超码 |
-| 判断FD是否成立 | $Y \\subseteq X^+$？ |
-| 判断无关属性 | 计算闭包检查 |
-`,
-
-"norm-3": `## 超码与候选码判断
-
-### 1. 超码判断
-
-**定义**：若 $X^+$ 包含 $R$ 的所有属性，则 $X$ 是超码。
-
-**判断方法**：计算 $X^+$，检查是否等于 $R$。
-
-### 2. 候选码判断
-
-**定义**：候选码是最小的超码（真子集都不是超码）。
-
-**判断方法**：
-1. 先判断是否为超码
-2. 依次去掉一个属性，检查剩余属性集是否仍为超码
-3. 若所有真子集都不是超码，则为候选码
-
-### 3. 快速求候选码技巧
-
-**步骤**：
-1. 只在FD左边出现的属性 → **一定在候选码中**
-2. 只在FD右边出现的属性 → **一定不在候选码中**
-3. 两边都出现的属性 → **可能在候选码中**
-4. 两边都不出现的属性 → **一定在候选码中**
-
-**示例**：$F = \\{A \\rightarrow B, C \\rightarrow D\\}$，$R(A,B,C,D)$
-
-- 只在左边：$A, C$（必在候选码中）
-- 只在右边：$B, D$（不在候选码中）
-- 计算 $(AC)^+ = \\{A, B, C, D\\} = R$
-- 候选码为 $\\{AC\\}$
-
-### 4. 注意事项
-
-- 一个关系可以有**多个**候选码
-- 候选码可以是**单属性**或**多属性组合**
-- 主码是从候选码中**选定**的一个
-`,
-
-"norm-4": `## 范式判断（BCNF / 3NF）
-
-### 1. 范式层级
-
-$$1NF \\supset 2NF \\supset 3NF \\supset BCNF$$
-
-### 2. BCNF 判断
-
-**定义**：关系模式 $R$ 满足 BCNF，当且仅当所有非平凡 FD $\\alpha \\rightarrow \\beta$ 的左边 $\\alpha$ 都是超码。
-
-**非平凡 FD**：$\\beta \\not\\subseteq \\alpha$（右边不是左边的子集）。
-
-**判断步骤**：
-1. 列出所有非平凡 FD
-2. 检查每个 FD 的左边是否为超码（计算闭包）
-3. 若存在左边不是超码的 FD → 不满足 BCNF
-
-**示例**：$R(A,B,C)$，$F = \\{A \\rightarrow B, B \\rightarrow C\\}$
-
-| FD | 左边闭包 | 是否超码 |
-|----|----------|----------|
-| $A \\rightarrow B$ | $(A)^+ = \\{A,B,C\\}$ | ✓ |
-| $B \\rightarrow C$ | $(B)^+ = \\{B,C\\}$ | ✗ |
-
-$B \\rightarrow C$ 违反 BCNF，所以 $R$ 不满足 BCNF。
-
-### 3. 3NF 判断
-
-**定义**：所有非平凡 FD $\\alpha \\rightarrow \\beta$ 满足以下之一：
-1. $\\alpha$ 是超码，**或**
-2. $\\beta$ 中的每个属性都是**主属性**（属于某个候选码）
-
-**判断步骤**：
-1. 先求所有候选码
-2. 列出所有非平凡 FD
-3. 检查每个 FD：左边是超码？右边全是主属性？
-4. 若都不满足 → 不是 3NF
-
-### 4. BCNF vs 3NF
-
-| 特性 | BCNF | 3NF |
-|------|------|-----|
-| 要求 | 更严格 | 较宽松 |
-| 消除冗余 | 完全 | 可能有少量冗余 |
-| 保持依赖 | 不一定 | 一定可以 |
-`,
-
-"norm-5": `## 正则覆盖（最小依赖集）
-
-### 1. 定义
-
-正则覆盖 $F_c$ 是 $F$ 的最小等价依赖集，满足：
-- 与 $F$ 等价（$F_c^+ = F^+$）
-- 无无关属性
-- 左部最简
-
-### 2. 无关属性
-
-**左侧无关**：$A$ 在 $\\alpha$ 中无关，当且仅当 $(\\alpha - A)^+$ 在 $F$ 下包含 $\\beta$。
-
-**右侧无关**：$B$ 在 $\\beta$ 中无关，当且仅当 $\\alpha^+$ 在 $F' = (F - \\{\\alpha \\rightarrow \\beta\\}) \\cup \\{\\alpha \\rightarrow (\\beta - B)\\}$ 下包含 $B$。
-
-### 3. 算法
-
-\`\`\`
-Fc = F
-repeat
-    使用合并律合并左部相同的 FD
-    遍历每个属性，尝试从左/右删除无关属性
-until Fc 不再变化
-\`\`\`
-
-### 4. 示例
-
-**已知**：$F = \\{A \\rightarrow BC, B \\rightarrow C, A \\rightarrow B, AB \\rightarrow C\\}$
-
-**步骤**：
-1. 合并左部相同：$A \\rightarrow BC$ 和 $A \\rightarrow B$ 合并为 $A \\rightarrow BC$
-2. 检查 $A \\rightarrow BC$：
-   - 尝试删除右侧 $C$：$(A)^+ = \\{A, B, C\\}$（在 $F' = \\{A \\rightarrow B, B \\rightarrow C, AB \\rightarrow C\\}$ 下），包含 $C$，所以 $C$ 无关
-   - 结果：$A \\rightarrow B$
-3. 检查 $B \\rightarrow C$：无无关属性
-4. 检查 $AB \\rightarrow C$：
-   - 尝试删除左侧 $A$：$(B)^+ = \\{B, C\\}$，包含 $C$，所以 $A$ 无关
-   - 结果：$B \\rightarrow C$（已存在，删除）
-
-**正则覆盖**：$F_c = \\{A \\rightarrow B, B \\rightarrow C\\}$
-`,
-
-"norm-6": `## 3NF 分解算法
-
-### 1. 算法步骤
-
-1. 求正则覆盖 $F_c$
-2. 合并左部相同的 FD
-3. 对每个 FD $\\alpha \\rightarrow \\beta$，构成模式 $(\\alpha, \\beta)$
-4. 如果没有一个模式包含候选码，则把候选码作为一个模式加入
-
-### 2. 示例
-
-**已知**：$R(A,B,C,D)$，$F = \\{A \\rightarrow B, B \\rightarrow C, C \\rightarrow D\\}$
-
-**步骤**：
-1. 正则覆盖：$F_c = \\{A \\rightarrow B, B \\rightarrow C, C \\rightarrow D\\}$
-2. 候选码：$(A)^+ = \\{A,B,C,D\\}$，候选码为 $\\{A\\}$
-3. 构成模式：$R_1(A,B)$，$R_2(B,C)$，$R_3(C,D)$
-4. 检查候选码：$R_1$ 包含 $A$，无需补充
-
-**分解结果**：$R_1(A,B)$，$R_2(B,C)$，$R_3(C,D)$
-
-### 3. 保证无损分解
-
-3NF 分解算法**保证无损分解**（通过第4步补充候选码）。
-
-### 4. 保证保持依赖
-
-3NF 分解算法**保证保持依赖**（因为正则覆盖中的每个 FD 都在某个分解后的关系上成立）。
-`,
-
-"norm-7": `## BCNF 分解算法
-
-### 1. 算法步骤
-
-1. 求候选码
-2. 找违反 BCNF 的 FD：$\\alpha \\rightarrow \\beta$，$\\alpha$ 不是超码
-3. 分解为：
-   - $R_1 = \\alpha\\beta$
-   - $R_2 = R - \\beta$（去掉右边的属性）
-4. 对 $R_1$ 和 $R_2$ 递归执行上述步骤
-
-### 2. 示例
-
-**已知**：$R(A,B,C,D)$，$F = \\{A \\rightarrow B, B \\rightarrow C\\}$
-
-**步骤**：
-1. 候选码：$(AD)^+ = \\{A,B,C,D\\}$，候选码为 $\\{AD\\}$
-2. 违反 BCNF 的 FD：$A \\rightarrow B$（$A$ 不是超码）
-3. 分解：
-   - $R_1(A,B)$，$F_1 = \\{A \\rightarrow B\\}$
-   - $R_2(A,C,D)$，$F_2 = \\{A \\rightarrow C\\}$（利用传递律）
-4. 对 $R_2$ 继续分解：
-   - $A \\rightarrow C$，$A$ 不是 $R_2$ 的超码（$(A)^+ = \\{A,C\\}$）
-   - $R_{21}(A,C)$，$F_{21} = \\{A \\rightarrow C\\}$
-   - $R_{22}(A,D)$，$F_{22} = \\emptyset$
-
-**分解结果**：$R_1(A,B)$，$R_{21}(A,C)$，$R_{22}(A,D)$
-
-### 3. 注意事项
-
-- BCNF 分解**保证无损分解**（每步都是无损的）
-- BCNF 分解**不保证保持依赖**
-- 分解结果可能不唯一（取决于选择哪个违反 FD）
-`,
-
-"norm-8": `## 无损分解与保持依赖
-
-### 1. 无损分解
-
-**定义**：分解 $(R_1, R_2)$ 是无损的，当且仅当 $R_1 \\cap R_2$ 是 $R_1$ 或 $R_2$ 的超码。
-
-**判断方法**：检查 $R_1 \\cap R_2$ 的闭包是否包含 $R_1$ 或 $R_2$ 的所有属性。
-
-**示例**：$R(A,B,C,D)$，$F = \\{A \\rightarrow B, C \\rightarrow D\\}$
-
-分解为 $R_1(A,B,C)$，$R_2(A,C,D)$
-
-- $R_1 \\cap R_2 = \\{A, C\\}$
-- $(AC)^+ = \\{A, B, C, D\\}$，包含 $R_1$ 和 $R_2$ 的所有属性
-- 所以是无损分解 ✓
-
-### 2. 保持依赖
-
-**充分条件**：$F$ 中的每个 FD 都在分解后的某个关系上成立。
-
-**通用判断方法**（充分条件失败时使用）：
-
-对 $F$ 中每个 $X \\rightarrow Y$：
-
-\`\`\`
-result = X
-repeat
-    for each R_i:
-        t = (R_i ∩ result)^+ ∩ R_i
-        result = result ∪ t
-until result 不再变化
-\`\`\`
-
-若 $Y \\subseteq result$，则该 FD 被保持。
-
-### 3. 3NF vs BCNF 分解对比
-
-| 特性 | 3NF 分解 | BCNF 分解 |
-|------|----------|-----------|
-| 无损分解 | ✓ 保证 | ✓ 保证 |
-| 保持依赖 | ✓ 保证 | ✗ 不保证 |
-| 消除冗余 | 可能有少量 | 完全 |
-`,
-
-"er-1": `## ER图基本概念
-
-### 1. ER图的组成元素
-
-| 元素 | 图形 | 含义 |
-|------|------|------|
-| **实体集** | 矩形 | 现实世界中的对象集合（如学生、课程） |
-| **属性** | 椭圆 | 实体或联系的特征（如姓名、学号） |
-| **联系** | 菱形 | 实体集之间的关系（如选课、授课） |
-| **主键** | 下划线 | 唯一标识实体的属性组合 |
-
-### 2. 联系类型
-
-| 类型 | 含义 | 示例 |
-|------|------|------|
-| **1:1** | 一对一 | 班级与班长 |
-| **1:n** | 一对多 | 系与教师 |
-| **m:n** | 多对多 | 学生与课程 |
-
-### 3. 属性类型
-
-| 类型 | 含义 | 示例 |
-|------|------|------|
-| **简单属性** | 不可再分 | 年龄、性别 |
-| **复合属性** | 可再分解 | 姓名（姓+名） |
-| **单值属性** | 只有一个值 | 学号 |
-| **多值属性** | 有多个值 | 电话号码（双线椭圆） |
-| **派生属性** | 可由其他属性计算 | 年龄（由出生日期派生） |
-`,
-
-"er-2": `## ER图绘制步骤
-
-### 1. 标准流程
-
-\`\`\`
-1. 确定所有实体集
-2. 选择实体集应包含的属性
-3. 确定实体集之间的联系
-4. 确定实体集的关键字（下划线标明）
-5. 确定联系的类型（1:1, 1:n, m:n）
-\`\`\`
-
-### 2. 示例：大学数据库ER图
-
-**实体集**：
-- \`student\`（学号, 姓名, 院系）
-- \`course\`（课程号, 课程名, 学分）
-- \`instructor\`（工号, 姓名, 院系）
-- \`department\`（院系名, 地址）
-
-**联系**：
-- \`student\` —— \`takes\` —— \`course\`（m:n）
-- \`instructor\` —— \`teaches\` —— \`course\`（1:n）
-- \`instructor\` —— \`advisor\` —— \`student\`（1:n）
-- \`department\` —— \`belongs_to\` —— \`instructor\`（1:n）
-
-### 3. 绘制要点
-
-- 实体集用**矩形**，属性用**椭圆**，联系用**菱形**
-- 主键属性加**下划线**
-- 联系类型在线旁标注（1 或 n）
-- 多值属性用**双线椭圆**
-- 派生属性用**虚线椭圆**
-`,
-
-"er-3": `## 联系类型判断
-
-### 1. 判断方法
-
-**1:1**：A中的每个实体最多与B中的一个实体关联，反之亦然。
-
-**1:n**：A中的每个实体可与B中的多个实体关联，但B中的每个实体最多与A中的一个实体关联。
-
-**m:n**：A中的每个实体可与B中的多个实体关联，反之亦然。
-
-### 2. 常见联系类型
-
-| 联系 | 类型 | 说明 |
-|------|------|------|
-| 班级 — 班长 | 1:1 | 一个班级一个班长 |
-| 系 — 教师 | 1:n | 一个系有多个教师 |
-| 学生 — 课程 | m:n | 多对多选课 |
-| 部门 — 员工 | 1:n | 一个部门多个员工 |
-| 课程 — 先修课 | m:n | 一门课有多门先修课 |
-
-### 3. 易错点
-
-**混淆 1:n 和 m:n**：
-- 学生选课：一个学生可选多门课，一门课可被多个学生选 → **m:n**
-- 系与教师：一个教师只属于一个系，一个系有多个教师 → **1:n**
-
-**判断技巧**：问自己"反过来是否也是一对多？"如果是，则是 m:n。
-`,
-
-"er-4": `## 1:1 联系转换
-
-### 1. 方法一：独立关系
-
-联系转换为独立关系，属性 = 两端实体的码 + 联系属性。
-
-主码：**任选一端**实体的码。
-
-### 2. 方法二：合并到一端（推荐）
-
-将联系属性和另一端的码合并到某一端实体的关系中。
-
-### 3. 示例
-
-**联系**：\`instructor\` —— \`advisor\` —— \`student\`（1:1，假设一个教师只指导一个学生）
-
-**联系属性**：since_date
-
-**独立关系**：
-
-\`\`\`
-advisor(ID_instructor, ID_student, since_date)
-主码：ID_instructor 或 ID_student
-\`\`\`
-
-**合并到 instructor**：
-
-\`\`\`
-instructor(ID, name, dept_name, salary, student_id, since_date)
-\`\`\`
-
-### 4. 选择建议
-
-- 如果联系有属性，合并到**常用查询**的一端
-- 如果联系无属性，合并到任意一端即可
-`,
-
-"er-5": `## 1:n 联系转换
-
-### 1. 方法一：独立关系
-
-属性 = 两端实体的码 + 联系属性
-
-主码：**n端**实体的码。
-
-### 2. 方法二：合并到n端（推荐）
-
-将联系属性和1端的码加入n端实体的关系中。
-
-### 3. 示例
-
-**联系**：\`department\` —— \`belongs_to\` —— \`instructor\`（1:n）
-
-**独立关系**：
-
-\`\`\`
-belongs_to(dept_name, inst_ID)
-主码：inst_ID（n端）
-\`\`\`
-
-**合并到 instructor（n端）**：
-
-\`\`\`
-instructor(ID, name, dept_name, salary)
-dept_name 已经在 instructor 中，无需额外操作
-\`\`\`
-
-### 4. 示例2
-
-**联系**：\`course\` —— \`has_prereq\` —— \`prereq\`（1:n）
-
-**合并到 prereq（n端）**：
-
-\`\`\`
-prereq(course_id, prereq_id)
-主码：(course_id, prereq_id)
-\`\`\`
-
-### 5. 选择建议
-
-- 合并到n端是**最佳实践**
-- n端已经包含1端的码作为外键
-`,
-
-"er-6": `## m:n 联系转换
-
-### 1. 规则
-
-**必须转换为独立关系**，不能合并。
-
-属性 = 两端实体的码 + 联系属性
-
-主码：两端实体码的**组合（组合码）**
-
-### 2. 示例
-
-**联系**：\`student\` —— \`takes\` —— \`course\`（m:n）
-
-**联系属性**：grade（成绩）
-
-**转换结果**：
-
-\`\`\`
-takes(ID, course_id, sec_id, semester, year, grade)
-主码：(ID, course_id, sec_id, semester, year)
-\`\`\`
-
-### 3. 示例2
-
-**联系**：\`student\` —— \`advisor\` —— \`instructor\`（m:n，假设一个学生可有多个导师）
-
-**联系属性**：since_date
-
-**转换结果**：
-
-\`\`\`
-advisor(ID_student, ID_instructor, since_date)
-主码：(ID_student, ID_instructor)
-\`\`\`
-
-### 4. 注意事项
-
-- m:n 联系**必须**独立建表
-- 组合码是主键，由两端实体的码组成
-- 联系属性成为独立关系的属性
-`,
-
-"er-7": `## ER图易错点总结
-
-### 1. 联系类型判断错误
-
-**易错点**：混淆 1:n 和 m:n。
-
-**判断方法**：
-- 问自己"反过来是否也是一对多？"
-- 如果是，则是 m:n
-
-### 2. 属性归属错误
-
-**易错点**：将联系属性放在错误的实体上。
-
-**原则**：联系属性属于联系本身，不是实体。转换时，联系属性随联系一起处理。
-
-### 3. 关键字标注遗漏
-
-**易错点**：忘记标注主键。
-
-**要求**：每个实体集必须标注主键（下划线）。
-
-### 4. 转换时遗漏联系属性
-
-**易错点**：转换后丢失了联系的属性。
-
-\`\`\`
-student —— takes —— course
-联系属性：grade（成绩）
-
-转换后：takes(ID, course_id, ..., grade)  ← 不要忘记 grade
-\`\`\`
-
-### 5. 关系模式 vs 关系模式图 vs 数据库模型图
-
-| 类型 | 内容 | 侧重点 |
-|------|------|--------|
-| **关系模式** | $R(A_1, A_2, ..., A_n)$ | 结构描述 |
-| **关系模式图** | 图形表示外键关系 | 联系 |
-| **数据库模型图** | 完整ER图 | 全部细节 |
-
-### 6. 解题检查清单
-
-- [ ] 所有实体集是否都识别了？
-- [ ] 每个实体的主键是否标注了？
-- [ ] 联系类型是否正确？
-- [ ] 联系属性是否遗漏？
-- [ ] 转换后的关系模式是否完整？
-`
-};
-
+// 存储从 markdown 文件解析出的章节
+let docChapters = {};
 let currentSubjectId = "sql";
 let currentTopicIdx = -1;
 
+// 解析 markdown 内容，提取标题作为章节
+function parseMarkdownChapters(text, docId) {
+  const lines = text.split('\n');
+  const chapters = [];
+  let currentChapter = null;
+  let currentContent = [];
+  let firstH1 = null;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+
+    // 记录第一个 H1 标题作为文档标题
+    if (!firstH1 && line.startsWith('# ')) {
+      firstH1 = line.replace('# ', '').trim();
+      continue;
+    }
+
+    // 遇到 ## 或 ### 标题时，保存之前的章节
+    if (line.startsWith('## ') || line.startsWith('### ')) {
+      if (currentChapter) {
+        currentChapter.content = currentContent.join('\n');
+        chapters.push(currentChapter);
+      }
+      currentChapter = {
+        title: line.replace(/^##+ /, '').trim(),
+        level: line.startsWith('## ') ? 2 : 3,
+        content: '',
+        startLine: i
+      };
+      currentContent = [];
+    } else if (currentChapter) {
+      currentContent.push(line);
+    }
+  }
+
+  // 保存最后一个章节
+  if (currentChapter) {
+    currentChapter.content = currentContent.join('\n');
+    chapters.push(currentChapter);
+  }
+
+  return { title: firstH1 || docId, chapters: chapters };
+}
+
+// 加载单个 markdown 文件
+async function loadMarkdownFile(docInfo) {
+  try {
+    const response = await fetch(docInfo.file);
+    if (!response.ok) throw new Error('Failed to load ' + docInfo.file);
+    const text = await response.text();
+    const parsed = parseMarkdownChapters(text, docInfo.id);
+    docChapters[docInfo.id] = {
+      ...docInfo,
+      title: parsed.title,
+      chapters: parsed.chapters
+    };
+  } catch (e) {
+    console.error('Error loading', docInfo.file, e);
+    docChapters[docInfo.id] = {
+      ...docInfo,
+      title: docInfo.name,
+      chapters: []
+    };
+  }
+}
+
+// 初始化：加载所有 markdown 文件
+async function init() {
+  await Promise.all(docFiles.map(loadMarkdownFile));
+  renderSubjectTabs();
+  renderTopicList();
+  updateProgress();
+}
+
+function getCurrentDoc() {
+  return docChapters[currentSubjectId];
+}
+
 function getFilteredTopics() {
-  return topics.filter(t => t.subject === subjects.find(s => s.id === currentSubjectId).name);
+  const doc = getCurrentDoc();
+  return doc ? doc.chapters : [];
 }
 
 function renderSubjectTabs() {
   const tabs = document.getElementById("subjectTabs");
-  tabs.innerHTML = subjects.map(s =>
+  tabs.innerHTML = docFiles.map(s =>
     '<div class="subject-tab' + (s.id === currentSubjectId ? ' active' : '') + '" data-id="' + s.id + '">' + s.name + '</div>'
   ).join("");
   tabs.querySelectorAll(".subject-tab").forEach(tab => {
@@ -1150,42 +233,24 @@ function renderSubjectTabs() {
 
 function renderTopicList() {
   const list = document.getElementById("topicList");
-  const filtered = getFilteredTopics();
-  if (filtered.length === 0) {
-    list.innerHTML = '<div style="padding:24px 16px;text-align:center;color:var(--text2);font-size:13px;"><p>暂无学习记录</p></div>';
+  const doc = getCurrentDoc();
+  const chapters = doc ? doc.chapters : [];
+
+  if (chapters.length === 0) {
+    list.innerHTML = '<div style="padding:24px 16px;text-align:center;color:var(--text2);font-size:13px;"><p>暂无内容</p></div>';
     return;
   }
-  const groups = {};
-  filtered.forEach((t, i) => {
-    const gIdx = topics.indexOf(t);
-    if (!groups[t.chapter]) groups[t.chapter] = [];
-    groups[t.chapter].push({ topic: t, globalIdx: gIdx });
-  });
-  let html = "";
-  for (const chapter in groups) {
-    const items = groups[chapter];
-    const topicItems = items.map(item => {
-      const t = item.topic;
-      const gIdx = item.globalIdx;
-      const isActive = gIdx === currentTopicIdx;
-      return '<div class="topic-item' + (isActive ? ' active' : '') + '" data-idx="' + gIdx + '">' +
-        '<span class="topic-name">' + t.name + '</span>' +
-        '<span class="freq-badge">' + (t.freq || '') + '</span>' +
-        '<span class="status-dot ' + (t.status || 'unlearn') + '"></span>' +
+
+  let html = '';
+  chapters.forEach((chapter, idx) => {
+    const isActive = idx === currentTopicIdx;
+    html += '<div class="topic-item' + (isActive ? ' active' : '') + '" data-idx="' + idx + '">' +
+      '<span class="topic-name">' + chapter.title + '</span>' +
+      '<span class="freq-badge">' + (doc.freq || '') + '</span>' +
       '</div>';
-    }).join("");
-    html += '<div class="chapter-group">' +
-      '<div class="chapter-title expanded">' + chapter + '</div>' +
-      '<div class="chapter-topics">' + topicItems + '</div>' +
-    '</div>';
-  }
-  list.innerHTML = html;
-  list.querySelectorAll(".chapter-title").forEach(title => {
-    title.addEventListener("click", () => {
-      title.classList.toggle("expanded");
-      title.nextElementSibling.style.display = title.classList.contains("expanded") ? "" : "none";
-    });
   });
+
+  list.innerHTML = html;
   list.querySelectorAll(".topic-item").forEach(item => {
     item.addEventListener("click", () => {
       currentTopicIdx = parseInt(item.dataset.idx);
@@ -1197,27 +262,31 @@ function renderTopicList() {
 
 function renderContent() {
   if (currentTopicIdx < 0) return showEmpty();
-  const t = topics[currentTopicIdx];
+  const doc = getCurrentDoc();
+  if (!doc || !doc.chapters[currentTopicIdx]) return showEmpty();
+
+  const chapter = doc.chapters[currentTopicIdx];
   document.getElementById("emptyState").style.display = "none";
   const area = document.getElementById("contentArea");
   area.style.display = "";
-  const statusClass = t.status || "unlearn";
-  const statusLabel = {unlearn:"未学",learning:"学习中",mastered:"已掌握",review:"需复习"}[statusClass] || "未学";
-  let mdContent = contents[t.file] || "内容加载失败";
+
+  // 构建完整的 markdown 内容（包含标题）
+  const fullMd = '## ' + chapter.title + '\n\n' + chapter.content;
 
   // 保护 LaTeX 公式不被 marked.js 解析
   const formulas = [];
-  mdContent = mdContent.replace(/\$\$[\s\S]*?\$\$/g, function(match) {
+  let protectedMd = fullMd;
+  protectedMd = protectedMd.replace(/\$\$[\s\S]*?\$\$/g, function(match) {
     formulas.push(match);
     return 'FORMULA_PLACEHOLDER_' + (formulas.length - 1) + '_END';
   });
-  mdContent = mdContent.replace(/\$[^\$\n]+?\$/g, function(match) {
+  protectedMd = protectedMd.replace(/\$[^\$\n]+?\$/g, function(match) {
     formulas.push(match);
     return 'FORMULA_PLACEHOLDER_' + (formulas.length - 1) + '_END';
   });
 
   // 解析 Markdown
-  let htmlContent = marked.parse(mdContent);
+  let htmlContent = marked.parse(protectedMd);
 
   // 恢复公式
   htmlContent = htmlContent.replace(/FORMULA_PLACEHOLDER_(\d+)_END/g, function(match, index) {
@@ -1227,19 +296,21 @@ function renderContent() {
   area.innerHTML =
     '<div class="content-header">' +
       '<div class="content-meta">' +
-        '<span class="meta-tag subject">' + t.subject + ' · ' + t.chapter + '</span>' +
-        (t.freq ? '<span class="meta-tag freq">' + t.freq + '</span>' : '') +
-        '<span class="status-tag ' + statusClass + '">' + statusLabel + '</span>' +
+        '<span class="meta-tag subject">' + doc.name + '</span>' +
+        '<span class="meta-tag freq">' + (doc.freq || '') + '</span>' +
       '</div>' +
-      '<h2>' + t.name + '</h2>' +
+      '<h2>' + chapter.title + '</h2>' +
     '</div>' +
     '<div class="md-content">' + htmlContent + '</div>' +
     '<div class="nav-buttons">' +
-      '<button class="nav-btn" id="prevBtn">← 上一个</button>' +
-      '<button class="nav-btn" id="nextBtn">下一个 →</button>' +
+      '<button class="nav-btn" id="prevBtn">&#8592; 上一个</button>' +
+      '<button class="nav-btn" id="nextBtn">下一个 &#8594;</button>' +
     '</div>';
+
   document.getElementById("prevBtn").addEventListener("click", () => navTopic(-1));
   document.getElementById("nextBtn").addEventListener("click", () => navTopic(1));
+
+  // 渲染数学公式
   requestAnimationFrame(() => {
     if (typeof renderMathInElement === "function") {
       renderMathInElement(area, {
@@ -1254,11 +325,10 @@ function renderContent() {
 }
 
 function navTopic(dir) {
-  const filtered = getFilteredTopics();
-  const curInFiltered = filtered.findIndex(t => topics.indexOf(t) === currentTopicIdx);
-  const next = curInFiltered + dir;
-  if (next >= 0 && next < filtered.length) {
-    currentTopicIdx = topics.indexOf(filtered[next]);
+  const chapters = getFilteredTopics();
+  const next = currentTopicIdx + dir;
+  if (next >= 0 && next < chapters.length) {
+    currentTopicIdx = next;
     renderTopicList();
     renderContent();
     document.getElementById("mainContent").scrollTo(0, 0);
@@ -1271,17 +341,16 @@ function showEmpty() {
 }
 
 function updateProgress() {
-  let total = topics.length, mastered = 0;
-  topics.forEach(t => { if (t.status === "mastered") mastered++; });
-  const pct = total ? Math.round(mastered / total * 100) : 0;
+  const doc = getCurrentDoc();
+  const total = doc ? doc.chapters.length : 0;
+  const pct = total ? Math.round((currentTopicIdx + 1) / total * 100) : 0;
   document.getElementById("globalProgress").style.width = pct + "%";
-  document.getElementById("progressLabel").textContent = mastered + " / " + total + " 考点已掌握";
+  document.getElementById("progressLabel").textContent = (currentTopicIdx + 1) + " / " + total + " 章节";
   document.getElementById("progressPct").textContent = pct + "%";
 }
 
-renderSubjectTabs();
-renderTopicList();
-updateProgress();
+// 启动
+init();
 </script>
 
 </body>
